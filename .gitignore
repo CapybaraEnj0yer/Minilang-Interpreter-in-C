@@ -1,0 +1,26 @@
+# Compiled binaries & build artifacts
+build/
+bin/
+minilang
+minilang.exe
+*.o
+*.d
+*.out
+
+# Sanitizer / debug artifacts
+*.dSYM/
+vgcore.*
+
+# Experiment generated files & outputs
+experiments/data/*.csv
+experiments/data/*.ml
+experiments/results/
+
+# Editor / OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
