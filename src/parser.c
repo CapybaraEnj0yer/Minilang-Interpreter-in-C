@@ -109,6 +109,13 @@ static Token *parser_consume(ParserContext *ctx, TokenType type, const char *mes
     return NULL;
 }
 
+static void parser_error(ParserContext *ctx, const char *message) {
+    ctx->had_error = 1;
+    Token *tok = parser_peek(ctx);
+    fprintf(stderr, "Syntax Error at line %d, col %d: %s\n",
+            tok ? tok->line : 0, tok ? tok->column : 0, message);
+}
+
 
 static ASTNode *parse_primary(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
@@ -124,7 +131,16 @@ static ASTNode *parse_primary(ParserContext *ctx) {
     }
 
     if (parser_match(ctx, TOKEN_LPAREN)) {
+        if (ctx->nesting_depth >= MINILANG_MAX_NESTING_DEPTH) {
+            parser_error(ctx, "Exceeded maximum expression nesting depth");
+            return NULL;
+        }
+        ctx->nesting_depth++;
+
         ASTNode *expr = parse_expression(ctx);
+        
+        ctx->nesting_depth--;
+
         parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after expression.");
         return expr;
     }
@@ -138,17 +154,22 @@ static ASTNode *parse_primary(ParserContext *ctx) {
 static ASTNode *parse_unary(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (tok) {
-        if (parser_match(ctx, TOKEN_NOT)) {
+        if (parser_match(ctx, TOKEN_NOT) || parser_match(ctx, TOKEN_MINUS) || parser_match(ctx, TOKEN_PLUS)) {
+            if (ctx->nesting_depth >= MINILANG_MAX_NESTING_DEPTH) {
+                parser_error(ctx, "Exceeded maximum expression nesting depth");
+                return NULL;
+            }
+            ctx->nesting_depth++;
+
             ASTNode *operand = parse_unary(ctx);
-            return ast_new_unary(AST_UNARY_NOT, operand, tok->line, tok->column);
-        }
-        if (parser_match(ctx, TOKEN_MINUS)) {
-            ASTNode *operand = parse_unary(ctx);
-            return ast_new_unary(AST_UNARY_MINUS, operand, tok->line, tok->column);
-        }
-        if (parser_match(ctx, TOKEN_PLUS)) {
-            ASTNode *operand = parse_unary(ctx);
-            return ast_new_unary(AST_UNARY_PLUS, operand, tok->line, tok->column);
+
+            ctx->nesting_depth--;
+
+            ASTUnaryOp op_type = AST_UNARY_NOT;
+            if (tok->type == TOKEN_MINUS) op_type = AST_UNARY_MINUS;
+            else if (tok->type == TOKEN_PLUS) op_type = AST_UNARY_PLUS;
+
+            return ast_new_unary(op_type, operand, tok->line, tok->column);
         }
     }
     return parse_primary(ctx);
@@ -282,7 +303,9 @@ static ASTNode *parse_block(ParserContext *ctx) {
     int line = tok->line;
     int col = tok->column;
 
-    parser_consume(ctx, TOKEN_LBRACE, "Expected '{' to start block.");
+    if (!parser_consume(ctx, TOKEN_LBRACE, "Expected '{' to start block.")) {
+        return NULL;
+    }
 
     ctx->nesting_depth++;
     if (ctx->nesting_depth > MINILANG_MAX_NESTING_DEPTH) {
@@ -293,24 +316,38 @@ static ASTNode *parse_block(ParserContext *ctx) {
         return NULL;
     }
 
-    ASTNode *block = ast_new_block(line, col);
+    ASTNode *block_node = ast_new_block(line, col);
+
     while (!parser_check(ctx, TOKEN_RBRACE) && !parser_check(ctx, TOKEN_EOF)) {
+        if (ctx->had_error) {
+            break; 
+        }
+
         ASTNode *stmt = parse_statement(ctx);
         if (stmt) {
-            ast_block_add_stmt(block, stmt);
-        } else if (ctx->had_error) {
-            break;
+            if (ast_block_add_stmt(block_node, stmt) == -1) {
+                ast_free(stmt);
+            }
+        } else {
+            if (!ctx->had_error) {
+                parser_advance(ctx); 
+            }
         }
     }
 
     parser_consume(ctx, TOKEN_RBRACE, "Expected '}' to end block.");
     ctx->nesting_depth--;
-    return block;
+
+    return block_node;
 }
 
 static ASTNode *parse_statement(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (!tok) return NULL;
+
+    if (parser_check(ctx, TOKEN_LBRACE)) {
+        return parse_block(ctx);
+    }
 
     if (parser_match(ctx, TOKEN_LET)) {
         int line = tok->line;
@@ -329,11 +366,12 @@ static ASTNode *parse_statement(ParserContext *ctx) {
     if (parser_match(ctx, TOKEN_PRINT)) {
         int line = tok->line;
         int col = tok->column;
-        parser_consume(ctx, TOKEN_PRINT, "Expected '(' after 'print'."); // or LPAREN
         parser_consume(ctx, TOKEN_LPAREN, "Expected '(' after 'print'.");
         ASTNode *print_node = ast_new_print(line, col);
 
-        if (!parser_check(ctx, TOKEN_RPAREN)) {
+        if (parser_check(ctx, TOKEN_RPAREN)) {
+            parser_error(ctx, "Expected expression or string literal after 'print('");
+        } else {
             do {
                 Token *next_tok = parser_peek(ctx);
                 if (next_tok && next_tok->type == TOKEN_STRING) {
@@ -342,13 +380,16 @@ static ASTNode *parse_statement(ParserContext *ctx) {
                 } else {
                     ASTNode *expr = parse_expression(ctx);
                     if (expr) {
-                        ast_print_add_expr(print_node, expr, expr->line, expr->col);
+                        if (ast_print_add_expr(print_node, expr, expr->line, expr->col) == -1) {
+                            ast_free(expr);
+                        }
                     }
                 }
             } while (parser_match(ctx, TOKEN_COMMA));
+            
+            parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after print arguments");
         }
 
-        parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after print items.");
         parser_consume(ctx, TOKEN_SEMICOLON, "Expected ';' after print statement.");
         return print_node;
     }
@@ -421,12 +462,22 @@ ASTNode *parse_tokens(TokenList *tokens) {
     ASTNode *prog = ast_new_program(tok->line, tok->column);
 
     while (!parser_check(&ctx, TOKEN_EOF)) {
+        if (ctx.had_error) {
+            break; 
+        }
+
         ASTNode *stmt = parse_statement(&ctx);
         if (stmt) {
-            ast_program_add_stmt(prog, stmt);
+            if (ast_program_add_stmt(prog, stmt) == -1) {
+                ast_free(stmt);
+            }
         } else {
-            ast_free(prog);
-            return NULL;
+            if (!ctx.had_error) {
+                ctx.had_error = 1;
+                parser_advance(&ctx);
+            } else {
+                break;
+            }
         }
     }
 
