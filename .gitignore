@@ -1,17 +1,26 @@
-# Compiled binaries and object files
+# Compiled binaries & build artifacts
 build/
 bin/
-*.o
-*.out
 minilang
-minilang_asan
-test_s1
+minilang.exe
+*.o
+*.d
+*.out
 
-# Experiment raw data & generated benchmark inputs
+# Sanitizer / debug artifacts
+*.dSYM/
+vgcore.*
+
+# Experiment generated files & outputs
 experiments/data/*.csv
 experiments/data/*.ml
+experiments/results/
 
-# OS and IDE files
-.DS_Store
+# Editor / OS files
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

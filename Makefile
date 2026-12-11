@@ -1,49 +1,37 @@
-CC       := gcc
-CFLAGS   := -std=c11 -Wall -Wextra -Wpedantic -O2 -Iinclude
-ASAN_FLAGS := -std=c11 -Wall -Wextra -Wpedantic -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude
+CC      := gcc
+CFLAGS  := -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
+LDFLAGS := -lm
 
-BUILD_DIR := build
-BIN_DIR   := bin
+SRC_DIR := src
+OBJ_DIR := build
+BIN_DIR := bin
+TARGET  := $(BIN_DIR)/minilang
 
-S1_SRCS   := src/source.c src/token.c src/lexer.c
-S1_OBJS   := $(BUILD_DIR)/source.o $(BUILD_DIR)/token.o $(BUILD_DIR)/lexer.o
+SRCS    := $(wildcard $(SRC_DIR)/*.c)
+OBJS    := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
+DEPS    := $(OBJS:.o=.d)
 
-ALL_SRCS  := $(wildcard src/*.c)
-ALL_OBJS  := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(ALL_SRCS))
+.PHONY: all clean asan test dirs
 
-.PHONY: all clean asan test-s1 test-s1-asan exp-a
+all: $(TARGET)
 
-# Full interpreter build (once Students 2 & 3 commit their .c files)
-all: $(BIN_DIR)/minilang
+$(TARGET): $(OBJS) | $(BIN_DIR)
+	$(CC) $(CFLAGS) $(OBJS) -o $@ $(LDFLAGS)
 
-$(BIN_DIR)/minilang: $(ALL_OBJS) | $(BIN_DIR)
-	$(CC) $(CFLAGS) $(ALL_OBJS) -o $@ -lm
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
-$(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJ_DIR) $(BIN_DIR):
+	mkdir -p $@
 
-# AddressSanitizer + UBSan build for full interpreter
-asan: | $(BIN_DIR)
-	$(CC) $(ASAN_FLAGS) $(ALL_SRCS) -o $(BIN_DIR)/minilang_asan -lm
+asan: CFLAGS += -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer
+asan: LDFLAGS += -fsanitize=address,undefined
+asan: clean all
 
-# Standalone Student 1 build & test runner (works immediately without Student 2/3 files)
-test-s1: $(S1_OBJS) tests/lexical/test_lexer_suite.c | $(BIN_DIR)
-	$(CC) $(CFLAGS) $(S1_OBJS) tests/lexical/test_lexer_suite.c -o $(BIN_DIR)/test_s1 -lm
-	./$(BIN_DIR)/test_s1
-
-test-s1-asan: $(S1_SRCS) tests/lexical/test_lexer_suite.c | $(BIN_DIR)
-	$(CC) $(ASAN_FLAGS) $(S1_SRCS) tests/lexical/test_lexer_suite.c -o $(BIN_DIR)/test_s1_asan -lm
-	./$(BIN_DIR)/test_s1_asan
-
-# Generate Experiment A benchmark files (100, 1000, 10000 assignments)
-exp-a:
-	python3 experiments/scripts/gen_exp_a.py
-
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
-
-$(BIN_DIR):
-	mkdir -p $(BIN_DIR)
+test: all
+	@echo "TODO: Hook up automated test runner once modules and tests are implemented."
 
 clean:
-	rm -rf $(BUILD_DIR) $(BIN_DIR)
+	rm -rf $(OBJ_DIR) $(BIN_DIR)
+
+-include $(DEPS)
