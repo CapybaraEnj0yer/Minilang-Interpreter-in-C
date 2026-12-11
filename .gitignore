@@ -1,0 +1,17 @@
+# Compiled binaries and object files
+build/
+bin/
+*.o
+*.out
+minilang
+minilang_asan
+test_s1
+
+# Experiment raw data & generated benchmark inputs
+experiments/data/*.csv
+experiments/data/*.ml
+
+# OS and IDE files
+.DS_Store
+.vscode/
+.idea/
