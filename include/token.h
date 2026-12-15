@@ -58,10 +58,10 @@ typedef struct {
     double number_val;  /* Parsed numeric value when type == TOK_NUMBER; 0.0 otherwise */
 } Token;
 
-typedef struct {
-    Token *items;       /* Dynamic array of tokens */
-    size_t count;       /* Number of populated tokens */
-    size_t capacity;    /* Allocated capacity */
+typedef struct TokenList {
+    Token *items;
+    size_t count;
+    size_t capacity;
 } TokenList;
 
 /* Initializes an empty TokenList. */

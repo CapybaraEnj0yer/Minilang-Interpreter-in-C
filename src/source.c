@@ -8,6 +8,14 @@
 #include <sys/stat.h>
 
 
+static char *dup_cstring(const char *s) {
+    size_t len = strlen(s);
+    char *copy = (char *)malloc(len + 1);
+    if (!copy) return NULL;
+    memcpy(copy, s, len + 1);
+    return copy;
+}
+
 static void set_file_error(MiniError *err, const char *filename, const char *msg) {
     if (!err) {
         return;

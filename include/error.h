@@ -1,4 +1,3 @@
-$errorHeader = @'
 #ifndef MINILANG_ERROR_H
 #define MINILANG_ERROR_H
 
@@ -26,5 +25,3 @@ void error_set(MiniError *err, ErrorCategory category, const char *filename,
 const char *error_category_name(ErrorCategory category);
 
 #endif /* MINILANG_ERROR_H */
-'@
-[System.IO.File]::WriteAllText("$PWD\include\error.h", $errorHeader, (New-Object System.Text.UTF8Encoding $false))
