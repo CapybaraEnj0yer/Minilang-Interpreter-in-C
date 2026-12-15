@@ -2,8 +2,7 @@
 #define MINILANG_PARSER_H
 
 #include "ast.h"
-
-typedef struct TokenList TokenList;
+#include "token.h"
 
 #define MINILANG_MAX_NESTING_DEPTH 128
 

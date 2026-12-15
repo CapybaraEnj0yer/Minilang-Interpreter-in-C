@@ -1,55 +1,9 @@
 #include "parser.h"
 #include "ast.h"
+#include "token.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-typedef enum {
-    TOKEN_EOF,
-    TOKEN_NUMBER,
-    TOKEN_IDENTIFIER,
-    TOKEN_STRING,
-    TOKEN_LET,
-    TOKEN_IF,
-    TOKEN_ELSE,
-    TOKEN_WHILE,
-    TOKEN_PRINT,
-    TOKEN_ASSIGN,       /* = */
-    TOKEN_PLUS,         /* + */
-    TOKEN_MINUS,        /* - */
-    TOKEN_STAR,         /* * */
-    TOKEN_SLASH,        /* / */
-    TOKEN_EQ,           /* == */
-    TOKEN_NE,           /* != */
-    TOKEN_LT,           /* < */
-    TOKEN_LE,           /* <= */
-    TOKEN_GT,           /* > */
-    TOKEN_GE,           /* >= */
-    TOKEN_AND,          /* && */
-    TOKEN_OR,           /* || */
-    TOKEN_NOT,          /* ! */
-    TOKEN_LPAREN,       /* ( */
-    TOKEN_RPAREN,       /* ) */
-    TOKEN_LBRACE,       /* { */
-    TOKEN_RBRACE,       /* } */
-    TOKEN_COMMA,        /* , */
-    TOKEN_SEMICOLON     /* ; */
-} TokenType;
-
-typedef struct {
-    TokenType type;
-    char *lexeme;
-    double num_value;
-    int line;
-    int column;
-} Token;
-
-struct TokenList {
-    Token *tokens;
-    size_t count;
-    size_t capacity;
-};
 
 typedef struct {
     TokenList *tokens;
@@ -74,12 +28,12 @@ static Token *parser_peek(ParserContext *ctx) {
     if (!ctx->tokens || ctx->current >= ctx->tokens->count) {
         return NULL;
     }
-    return &ctx->tokens->tokens[ctx->current];
+    return &ctx->tokens->items[ctx->current];
 }
 
 static Token *parser_advance(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
-    if (tok && tok->type != TOKEN_EOF) {
+    if (tok && tok->type != TOK_EOF) {
         ctx->current++;
     }
     return tok;
@@ -104,16 +58,16 @@ static Token *parser_consume(ParserContext *ctx, TokenType type, const char *mes
     }
     ctx->had_error = 1;
     Token *tok = parser_peek(ctx);
-    fprintf(stderr, "Syntax Error at line %d, col %d: %s\n",
-            tok ? tok->line : 0, tok ? tok->column : 0, message);
+    fprintf(stderr, "Syntax Error at line %zu, col %zu: %s\n",
+            tok ? tok->line : (size_t)0, tok ? tok->column : (size_t)0, message);
     return NULL;
 }
 
 static void parser_error(ParserContext *ctx, const char *message) {
     ctx->had_error = 1;
     Token *tok = parser_peek(ctx);
-    fprintf(stderr, "Syntax Error at line %d, col %d: %s\n",
-            tok ? tok->line : 0, tok ? tok->column : 0, message);
+    fprintf(stderr, "Syntax Error at line %zu, col %zu: %s\n",
+            tok ? tok->line : (size_t)0, tok ? tok->column : (size_t)0, message);
 }
 
 
@@ -121,16 +75,16 @@ static ASTNode *parse_primary(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (!tok) return NULL;
 
-    if (parser_match(ctx, TOKEN_NUMBER)) {
-        return ast_new_number(tok->num_value, tok->line, tok->column);
+    if (parser_match(ctx, TOK_NUMBER)) {
+        return ast_new_number(tok->number_val, (int)tok->line, (int)tok->column);
     }
 
-    if (parser_match(ctx, TOKEN_IDENTIFIER)) {
-        char *name = tok->lexeme ? tok->lexeme : "";
-        return ast_new_var(name, tok->line, tok->column);
+    if (parser_match(ctx, TOK_IDENTIFIER)) {
+        const char *name = tok->lexeme ? tok->lexeme : "";
+        return ast_new_var(name, (int)tok->line, (int)tok->column);
     }
 
-    if (parser_match(ctx, TOKEN_LPAREN)) {
+    if (parser_match(ctx, TOK_LPAREN)) {
         if (ctx->nesting_depth >= MINILANG_MAX_NESTING_DEPTH) {
             parser_error(ctx, "Exceeded maximum expression nesting depth");
             return NULL;
@@ -141,12 +95,12 @@ static ASTNode *parse_primary(ParserContext *ctx) {
         
         ctx->nesting_depth--;
 
-        parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after expression.");
+        parser_consume(ctx, TOK_RPAREN, "Expected ')' after expression.");
         return expr;
     }
 
     ctx->had_error = 1;
-    fprintf(stderr, "Syntax Error at line %d, col %d: Unexpected token in expression.\n",
+    fprintf(stderr, "Syntax Error at line %zu, col %zu: Unexpected token in expression.\n",
             tok->line, tok->column);
     return NULL;
 }
@@ -154,7 +108,7 @@ static ASTNode *parse_primary(ParserContext *ctx) {
 static ASTNode *parse_unary(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (tok) {
-        if (parser_match(ctx, TOKEN_NOT) || parser_match(ctx, TOKEN_MINUS) || parser_match(ctx, TOKEN_PLUS)) {
+        if (parser_match(ctx, TOK_NOT) || parser_match(ctx, TOK_MINUS) || parser_match(ctx, TOK_PLUS)) {
             if (ctx->nesting_depth >= MINILANG_MAX_NESTING_DEPTH) {
                 parser_error(ctx, "Exceeded maximum expression nesting depth");
                 return NULL;
@@ -166,10 +120,10 @@ static ASTNode *parse_unary(ParserContext *ctx) {
             ctx->nesting_depth--;
 
             ASTUnaryOp op_type = AST_UNARY_NOT;
-            if (tok->type == TOKEN_MINUS) op_type = AST_UNARY_MINUS;
-            else if (tok->type == TOKEN_PLUS) op_type = AST_UNARY_PLUS;
+            if (tok->type == TOK_MINUS) op_type = AST_UNARY_MINUS;
+            else if (tok->type == TOK_PLUS) op_type = AST_UNARY_PLUS;
 
-            return ast_new_unary(op_type, operand, tok->line, tok->column);
+            return ast_new_unary(op_type, operand, (int)tok->line, (int)tok->column);
         }
     }
     return parse_primary(ctx);
@@ -180,13 +134,13 @@ static ASTNode *parse_factor(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
-        if (parser_match(ctx, TOKEN_STAR)) {
+        if (parser_match(ctx, TOK_STAR)) {
             ASTNode *right = parse_unary(ctx);
             left = ast_new_binary(AST_BIN_MUL, left, right, line, col);
-        } else if (parser_match(ctx, TOKEN_SLASH)) {
+        } else if (parser_match(ctx, TOK_SLASH)) {
             ASTNode *right = parse_unary(ctx);
             left = ast_new_binary(AST_BIN_DIV, left, right, line, col);
         } else {
@@ -201,13 +155,13 @@ static ASTNode *parse_term(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
-        if (parser_match(ctx, TOKEN_PLUS)) {
+        if (parser_match(ctx, TOK_PLUS)) {
             ASTNode *right = parse_factor(ctx);
             left = ast_new_binary(AST_BIN_ADD, left, right, line, col);
-        } else if (parser_match(ctx, TOKEN_MINUS)) {
+        } else if (parser_match(ctx, TOK_MINUS)) {
             ASTNode *right = parse_factor(ctx);
             left = ast_new_binary(AST_BIN_SUB, left, right, line, col);
         } else {
@@ -222,14 +176,14 @@ static ASTNode *parse_comparison(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
         ASTBinaryOp op;
-        if (parser_match(ctx, TOKEN_LT)) op = AST_BIN_LT;
-        else if (parser_match(ctx, TOKEN_LE)) op = AST_BIN_LE;
-        else if (parser_match(ctx, TOKEN_GT)) op = AST_BIN_GT;
-        else if (parser_match(ctx, TOKEN_GE)) op = AST_BIN_GE;
+        if (parser_match(ctx, TOK_LT)) op = AST_BIN_LT;
+        else if (parser_match(ctx, TOK_LTE)) op = AST_BIN_LE;
+        else if (parser_match(ctx, TOK_GT)) op = AST_BIN_GT;
+        else if (parser_match(ctx, TOK_GTE)) op = AST_BIN_GE;
         else break;
 
         ASTNode *right = parse_term(ctx);
@@ -243,12 +197,12 @@ static ASTNode *parse_equality(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
         ASTBinaryOp op;
-        if (parser_match(ctx, TOKEN_EQ)) op = AST_BIN_EQ;
-        else if (parser_match(ctx, TOKEN_NE)) op = AST_BIN_NE;
+        if (parser_match(ctx, TOK_EQ)) op = AST_BIN_EQ;
+        else if (parser_match(ctx, TOK_NEQ)) op = AST_BIN_NE;
         else break;
 
         ASTNode *right = parse_comparison(ctx);
@@ -262,10 +216,10 @@ static ASTNode *parse_logical_and(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
-        if (parser_match(ctx, TOKEN_AND)) {
+        if (parser_match(ctx, TOK_AND)) {
             ASTNode *right = parse_equality(ctx);
             left = ast_new_binary(AST_BIN_AND, left, right, line, col);
         } else {
@@ -280,10 +234,10 @@ static ASTNode *parse_logical_or(ParserContext *ctx) {
     while (1) {
         Token *tok = parser_peek(ctx);
         if (!tok) break;
-        int line = tok->line;
-        int col = tok->column;
+        int line = (int)tok->line;
+        int col = (int)tok->column;
 
-        if (parser_match(ctx, TOKEN_OR)) {
+        if (parser_match(ctx, TOK_OR)) {
             ASTNode *right = parse_logical_and(ctx);
             left = ast_new_binary(AST_BIN_OR, left, right, line, col);
         } else {
@@ -300,10 +254,10 @@ static ASTNode *parse_expression(ParserContext *ctx) {
 static ASTNode *parse_block(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (!tok) return NULL;
-    int line = tok->line;
-    int col = tok->column;
+    int line = (int)tok->line;
+    int col = (int)tok->column;
 
-    if (!parser_consume(ctx, TOKEN_LBRACE, "Expected '{' to start block.")) {
+    if (!parser_consume(ctx, TOK_LBRACE, "Expected '{' to start block.")) {
         return NULL;
     }
 
@@ -318,7 +272,7 @@ static ASTNode *parse_block(ParserContext *ctx) {
 
     ASTNode *block_node = ast_new_block(line, col);
 
-    while (!parser_check(ctx, TOKEN_RBRACE) && !parser_check(ctx, TOKEN_EOF)) {
+    while (!parser_check(ctx, TOK_RBRACE) && !parser_check(ctx, TOK_EOF)) {
         if (ctx->had_error) {
             break; 
         }
@@ -335,7 +289,7 @@ static ASTNode *parse_block(ParserContext *ctx) {
         }
     }
 
-    parser_consume(ctx, TOKEN_RBRACE, "Expected '}' to end block.");
+    parser_consume(ctx, TOK_RBRACE, "Expected '}' to end block.");
     ctx->nesting_depth--;
 
     return block_node;
@@ -345,38 +299,39 @@ static ASTNode *parse_statement(ParserContext *ctx) {
     Token *tok = parser_peek(ctx);
     if (!tok) return NULL;
 
-    if (parser_check(ctx, TOKEN_LBRACE)) {
+    if (parser_check(ctx, TOK_LBRACE)) {
         return parse_block(ctx);
     }
 
-    if (parser_match(ctx, TOKEN_LET)) {
-        int line = tok->line;
-        int col = tok->column;
-        Token *name_tok = parser_consume(ctx, TOKEN_IDENTIFIER, "Expected variable name after 'let'.");
+    if (parser_match(ctx, TOK_LET)) {
+        int line = (int)tok->line;
+        int col = (int)tok->column;
+        Token *name_tok = parser_consume(ctx, TOK_IDENTIFIER, "Expected variable name after 'let'.");
         if (!name_tok) return NULL;
-        char *name = name_tok->lexeme ? name_tok->lexeme : "";
+        const char *name = name_tok->lexeme ? name_tok->lexeme : "";
 
-        parser_consume(ctx, TOKEN_ASSIGN, "Expected '=' in variable declaration.");
+        parser_consume(ctx, TOK_ASSIGN, "Expected '=' in variable declaration.");
         ASTNode *init = parse_expression(ctx);
-        parser_consume(ctx, TOKEN_SEMICOLON, "Expected ';' after variable declaration.");
+        parser_consume(ctx, TOK_SEMICOLON, "Expected ';' after variable declaration.");
 
         return ast_new_let(name, init, line, col);
     }
 
-    if (parser_match(ctx, TOKEN_PRINT)) {
-        int line = tok->line;
-        int col = tok->column;
-        parser_consume(ctx, TOKEN_LPAREN, "Expected '(' after 'print'.");
+    if (parser_match(ctx, TOK_PRINT)) {
+        int line = (int)tok->line;
+        int col = (int)tok->column;
+        parser_consume(ctx, TOK_LPAREN, "Expected '(' after 'print'.");
         ASTNode *print_node = ast_new_print(line, col);
 
-        if (parser_check(ctx, TOKEN_RPAREN)) {
+        if (parser_check(ctx, TOK_RPAREN)) {
             parser_error(ctx, "Expected expression or string literal after 'print('");
         } else {
             do {
                 Token *next_tok = parser_peek(ctx);
-                if (next_tok && next_tok->type == TOKEN_STRING) {
+                if (next_tok && next_tok->type == TOK_STRING) {
                     parser_advance(ctx);
-                    ast_print_add_string(print_node, next_tok->lexeme ? next_tok->lexeme : "", next_tok->line, next_tok->column);
+                    ast_print_add_string(print_node, next_tok->lexeme ? next_tok->lexeme : "",
+                                         (int)next_tok->line, (int)next_tok->column);
                 } else {
                     ASTNode *expr = parse_expression(ctx);
                     if (expr) {
@@ -385,55 +340,55 @@ static ASTNode *parse_statement(ParserContext *ctx) {
                         }
                     }
                 }
-            } while (parser_match(ctx, TOKEN_COMMA));
+            } while (parser_match(ctx, TOK_COMMA));
             
-            parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after print arguments");
+            parser_consume(ctx, TOK_RPAREN, "Expected ')' after print arguments");
         }
 
-        parser_consume(ctx, TOKEN_SEMICOLON, "Expected ';' after print statement.");
+        parser_consume(ctx, TOK_SEMICOLON, "Expected ';' after print statement.");
         return print_node;
     }
 
-    if (parser_match(ctx, TOKEN_IF)) {
-        int line = tok->line;
-        int col = tok->column;
-        parser_consume(ctx, TOKEN_LPAREN, "Expected '(' after 'if'.");
+    if (parser_match(ctx, TOK_IF)) {
+        int line = (int)tok->line;
+        int col = (int)tok->column;
+        parser_consume(ctx, TOK_LPAREN, "Expected '(' after 'if'.");
         ASTNode *cond = parse_expression(ctx);
-        parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after if condition.");
+        parser_consume(ctx, TOK_RPAREN, "Expected ')' after if condition.");
 
         ASTNode *then_branch = parse_block(ctx);
         ASTNode *else_branch = NULL;
 
-        if (parser_match(ctx, TOKEN_ELSE)) {
+        if (parser_match(ctx, TOK_ELSE)) {
             else_branch = parse_block(ctx);
         }
 
         return ast_new_if(cond, then_branch, else_branch, line, col);
     }
 
-    if (parser_match(ctx, TOKEN_WHILE)) {
-        int line = tok->line;
-        int col = tok->column;
-        parser_consume(ctx, TOKEN_LPAREN, "Expected '(' after 'while'.");
+    if (parser_match(ctx, TOK_WHILE)) {
+        int line = (int)tok->line;
+        int col = (int)tok->column;
+        parser_consume(ctx, TOK_LPAREN, "Expected '(' after 'while'.");
         ASTNode *cond = parse_expression(ctx);
-        parser_consume(ctx, TOKEN_RPAREN, "Expected ')' after while condition.");
+        parser_consume(ctx, TOK_RPAREN, "Expected ')' after while condition.");
 
         ASTNode *body = parse_block(ctx);
         return ast_new_while(cond, body, line, col);
     }
 
-    if (parser_check(ctx, TOKEN_IDENTIFIER)) {
+    if (parser_check(ctx, TOK_IDENTIFIER)) {
         Token *id_tok = parser_peek(ctx);
         if (ctx->tokens && ctx->current + 1 < ctx->tokens->count &&
-            ctx->tokens->tokens[ctx->current + 1].type == TOKEN_ASSIGN) {
-            char *name = id_tok->lexeme ? id_tok->lexeme : "";
-            int line = id_tok->line;
-            int col = id_tok->column;
+            ctx->tokens->items[ctx->current + 1].type == TOK_ASSIGN) {
+            const char *name = id_tok->lexeme ? id_tok->lexeme : "";
+            int line = (int)id_tok->line;
+            int col = (int)id_tok->column;
             parser_advance(ctx); 
             parser_advance(ctx); 
 
             ASTNode *val = parse_expression(ctx);
-            parser_consume(ctx, TOKEN_SEMICOLON, "Expected ';' after assignment.");
+            parser_consume(ctx, TOK_SEMICOLON, "Expected ';' after assignment.");
             return ast_new_assign(name, val, line, col);
         }
     }
@@ -441,7 +396,7 @@ static ASTNode *parse_statement(ParserContext *ctx) {
     Token *err_tok = parser_peek(ctx);
     ctx->had_error = 1;
     if (err_tok) {
-        fprintf(stderr, "Syntax Error at line %d, col %d: Invalid statement start.\n",
+        fprintf(stderr, "Syntax Error at line %zu, col %zu: Invalid statement start.\n",
                 err_tok->line, err_tok->column);
     }
     return NULL;
@@ -459,9 +414,9 @@ ASTNode *parse_tokens(TokenList *tokens) {
     Token *tok = parser_peek(&ctx);
     if (!tok) return NULL;
 
-    ASTNode *prog = ast_new_program(tok->line, tok->column);
+    ASTNode *prog = ast_new_program((int)tok->line, (int)tok->column);
 
-    while (!parser_check(&ctx, TOKEN_EOF)) {
+    while (!parser_check(&ctx, TOK_EOF)) {
         if (ctx.had_error) {
             break; 
         }
