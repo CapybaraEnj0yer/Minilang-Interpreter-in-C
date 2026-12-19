@@ -156,17 +156,28 @@ static bool parse_cli_args(int argc, char *argv[], CliOptions *opts, MiniError *
     return true;
 }
 
-/*
- * Week 1 interpreter hook:
- * In Week 2, replace this stub with interpreter_execute(ast, &env, max_steps, err).
- */
-static int execute_program_stub(const ASTNode *ast, size_t max_steps,
-                                const SourceBuffer *src, MiniError *err) {
-    (void)ast;
-    (void)max_steps;
-    (void)src;
-    (void)err;
-    /* TODO(Student 3, Week 2): Execute AST via interpreter module. */
+static int execute_program(const ASTNode *ast, size_t max_steps,
+                           const SourceBuffer *src, Environment *env,
+                           MiniError *err) {
+    const char *filename = (src && src->filename) ? src->filename : "<minilang>";
+    if (!env_init(env)) {
+        error_set(err, ERR_RUNTIME, filename, 0, 0,
+                  "out of memory initializing runtime environment");
+        error_print(err, NULL, stderr);
+        return 1;
+    }
+
+    InterpreterConfig config = {
+        .max_steps = max_steps,
+        .filename = filename,
+        .out = stdout
+    };
+    InterpreterResult result;
+    if (!interpreter_execute(ast, env, &config, &result, err)) {
+        error_print(err, src, stderr);
+        return 1;
+    }
+
     return 0;
 }
 
@@ -177,6 +188,7 @@ int main(int argc, char *argv[]) {
     SourceBuffer src;
     TokenList tokens;
     ASTNode *ast = NULL;
+    Environment env = { NULL };
 
     error_init(&err);
     memset(&src, 0, sizeof(src));
@@ -226,9 +238,10 @@ int main(int argc, char *argv[]) {
         goto cleanup;
     }
 
-    exit_code = execute_program_stub(ast, opts.max_steps, &src, &err);
+    exit_code = execute_program(ast, opts.max_steps, &src, &env, &err);
 
 cleanup:
+    env_free(&env);
     ast_free(ast);
     token_list_free(&tokens);
     source_free(&src);
