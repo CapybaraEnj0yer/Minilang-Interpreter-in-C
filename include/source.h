@@ -8,7 +8,7 @@
 /* Maximum allowed MiniLang source file size: 1 MiB (1,048,576 bytes) */
 #define MINILANG_MAX_SOURCE_SIZE (1024U * 1024U)
 
-typedef struct {
+typedef struct SourceBuffer {
     char *filename;         /* Heap-allocated copy of file path */
     char *content;          /* Null-terminated source text (never NULL after load) */
     size_t length;          /* Byte length excluding null terminator */
