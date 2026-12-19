@@ -85,7 +85,7 @@ void env_free(Environment *env) {
 }
 
 bool env_push_scope(Environment *env) {
-    if (!env) {
+    if (!env || !env->current) {
         return false;
     }
     Scope *scope = (Scope *)calloc(1, sizeof(Scope));
