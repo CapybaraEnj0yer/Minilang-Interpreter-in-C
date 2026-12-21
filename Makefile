@@ -29,7 +29,13 @@ asan: LDFLAGS += -fsanitize=address,undefined
 asan: clean all
 
 test: all
-	@echo "TODO: Hook up automated test runner once modules and tests are implemented."
+	$(CC) $(CFLAGS) tests/execution/test_runtime_suite.c $(filter-out $(OBJ_DIR)/main.o,$(OBJS)) -o $(BIN_DIR)/test_runtime_suite $(LDFLAGS)
+	./$(BIN_DIR)/test_runtime_suite
+	@if command -v python3 >/dev/null 2>&1; then \
+		python3 tests/run_runtime_tests.py --bin $(TARGET); \
+	else \
+		python tests/run_runtime_tests.py --bin $(TARGET); \
+	fi
 
 clean:
 	rm -rf $(OBJ_DIR) $(BIN_DIR)

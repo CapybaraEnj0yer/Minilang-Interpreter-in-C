@@ -350,6 +350,10 @@ static bool exec_if(InterpContext *ctx, const ASTNode *node) {
 }
 
 static bool exec_while(InterpContext *ctx, const ASTNode *node) {
+    if (!charge_step(ctx, node)) {
+        return false;
+    }
+
     const ASTNode *cond_node = node->as.while_stmt.condition;
     const ASTNode *step_node = cond_node ? cond_node : node;
 
