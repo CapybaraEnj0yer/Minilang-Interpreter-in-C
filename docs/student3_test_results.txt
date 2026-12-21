@@ -1,0 +1,55 @@
+[PASS] exec/01_factorial.ml
+[PASS] exec/02_fibonacci.ml
+[PASS] exec/03_sum_avg.ml
+[PASS] exec/04_nested_loops.ml
+[PASS] exec/05_zero_iter_loop.ml
+[PASS] exec/06_block_shadowing.ml
+[PASS] exec/07_outer_assignment.ml
+[PASS] exec/08_short_circuit.ml
+[PASS] exec/09_numeric_formatting.ml
+[PASS] exec/10_conditionals_escapes.ml
+[PASS] exec/11_while_iteration_scope.ml
+[PASS] errors/empty_file.ml
+[PASS] errors/err_invalid_char.ml
+[PASS] errors/err_unterminated_string.ml
+[PASS] errors/err_bad_escape.ml
+[PASS] errors/invalid_syntax.ml
+[PASS] errors/err_unmatched_brace.ml
+[PASS] errors/err_early_print_before_syntax.ml
+[PASS] errors/err_undeclared_var.ml
+[PASS] errors/err_var_after_block.ml
+[PASS] errors/err_assign_undeclared.ml
+[PASS] errors/err_duplicate_var.ml
+[PASS] errors/err_duplicate_in_block.ml
+[PASS] errors/err_div_zero.ml
+[PASS] errors/err_non_finite_overflow.ml
+[PASS] errors/err_infinite_loop.ml
+[PASS] errors/err_excessive_nesting.ml
+[PASS] cli/help
+[PASS] cli/no_args
+[PASS] cli/unknown_flag
+[PASS] cli/missing_file
+[PASS] cli/max_steps_zero
+[PASS] cli/max_steps_missing_val
+[PASS] cli/conflicting_modes
+[PASS] cli/tokens_mode
+[PASS] cli/ast_mode
+[PASS] cli/check_mode
+[PASS] examples/calculator.ml
+[PASS] examples/factorial.ml
+[PASS] examples/fibonacci.ml
+[PASS] examples/grade_classifier.ml
+[PASS] examples/nested_loops.ml
+[PASS] examples/scope_demo.ml
+[PASS] examples/short_circuit.ml
+[PASS] examples/sum_avg.ml
+
+=== Student 3 Automated Suite Summary ===
+Category           Passed / Total 
+----------------------------------
+Execution              11 / 11    
+Errors & Limits        16 / 16    
+CLI Flags              10 / 10    
+Examples                8 / 8     
+----------------------------------
+ALL                    45 / 45    
