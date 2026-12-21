@@ -47,7 +47,7 @@ def plot_exp_a_vs_b(ax, rows: list[dict[str, str]]) -> None:
         "size": ("source_size", "statements", "num_statements", "size"),
         "lexer": ("lexer_time_ms", "lex_time_ms", "lexer_ms"),
         "parser": ("parser_time_ms", "parse_time_ms", "parser_ms"),
-        "execution": ("execution_time_ms", "exec_time_ms", "execution_ms"),
+        "execution": ("execution_time_ms", "exec_time_ms", "execution_ms", "exec_ms"),
     }
     if not rows:
         raise ValueError(f"{EXP_A_CSV} contains no data rows")
