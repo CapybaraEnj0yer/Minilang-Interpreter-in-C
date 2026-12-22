@@ -1,0 +1,10 @@
+Experiment B: loop workload scaling
+Trials per iteration count: 5
+Execution command step limit: 5000000
+Time includes process startup, parsing, and execution; step counts are verified against the interpreter's --max-steps boundary.
+
+  Iterations      Mean (ms)   Std dev (ms)        Steps
+--------------------------------------------------------
+       1,000       0.928995       0.034299        4,004
+      10,000       3.226856       0.120970       40,004
+     100,000      27.232542       4.166087      400,004
