@@ -43,15 +43,18 @@ The standalone C11 lexical unit suite verifies **53 / 53** assertions under -std
 ## 4. Parser, AST Design & Error Recovery (Student 2)
 ### 4.1 AST Representation & Ownership
 - Read-only AST traversal during execution (`const ASTNode *`).
-- Explicit allocation and cleanup via `ast_free(ASTNode *node)` on both success and error paths.
+- AST nodes cover declarations, assignments, blocks, control flow, and expressions with explicit node kinds.
+- Explicit allocation and cleanup via `ast_free(ASTNode *node)` on both success and error paths, preventing partial-tree leaks.
 
 ### 4.2 Recursive-Descent Grammar & Precedence
+- Aligned with `docs/LANGUAGE_GUIDE.md` so statement rules, delimiters, and diagnostics stay consistent with the language spec.
 - Operator precedence handling (parentheses, unary `+`/`-`/`!`, multiplicative, additive, comparisons, logical operators).
 - Statement parsing: variable declarations (`let`), assignments, `print(...)`, lexical blocks `{ ... }`, `if / else`, and `while`.
 
-### 4.3 Mid-Expression Syntax Error Handling & ASan Verification
+### 4.3 Mid-Expression Syntax Error Handling & Demos
 - Parser gracefully reports syntax errors and frees partially constructed AST nodes on early exit.
 - Verified with `AddressSanitizer` and `UndefinedBehaviorSanitizer` (`-fsanitize=address,undefined`) with zero memory leaks or crashes.
+- Covered by `tests/syntax/test_parser_suite.c` (6/6) and 8 verified `examples/*.ml` demo outputs.
 
 ## 5. Runtime Environment & Execution Semantics (Student 3)
 - **Test suite:** `docs/student3_test_results.txt` records **45 / 45** passing tests across runtime execution, error cases, CLI flags, and example programs on `feat/exp-b-results` (no C source or header modifications).
