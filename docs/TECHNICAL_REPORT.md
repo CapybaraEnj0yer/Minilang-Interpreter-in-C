@@ -22,10 +22,24 @@ MiniLang follows a four-stage execution pipeline:
 - **CLI Integration (`src/main.c`):** Supports default execution as well as `--tokens`, `--ast`, `--check`, `--max-steps N`, and `--help`.
 
 ## 3. Lexical Analysis & Boundary Hardening (Student 1)
-- **Test suite:** `tests/lexical/test_lexer_suite.c` passes **53 / 53** assertions covering valid token rules, maximal-munch operators, string escapes, unterminated strings, bad escapes, invalid characters, and file-size bounds.
-- **Documentation:** `docs/LANGUAGE_GUIDE.md` is complete and merged on `main` (file rules, comments/whitespace, case-sensitive identifiers and keywords, IEEE-754 double literals, string escapes, operator table, and uniform error format).
-- **Artifacts on `main`:** `experiments/data/exp_a_results.csv` and `experiments/scripts/bench_exp_a.c`.
 
+### 3.1 Source Buffer & Input Constraints (src/source.c)
+MiniLang loads input programs into a bounded SourceBuffer abstraction (source_from_file, source_from_string, source_free) prior to tokenization:
+- **Deterministic Bounds:** Input files exceeding 1,048,576 bytes (1 MiB) are rejected immediately with a MINI_ERR_IO diagnostic to prevent unbounded memory allocation on malformed inputs.
+- **Line and Column Tracking:** Every token records 1-based line and column coordinates updated incrementally during single-pass scanning, enabling downstream parser and runtime diagnostics to pinpoint exact error locations across both LF and CRLF line endings.
+
+### 3.2 Token Vocabulary & Maximal-Munch Scanning (src/token.c, src/lexer.c)
+The lexer operates as a single-pass deterministic scanner (lexer_next_token / lexer_tokenize_all) that populates a dynamically resized TokenArray terminated by TOKEN_EOF:
+- **Keywords vs. Identifiers:** Case-sensitive ASCII identifiers ([A-Za-z_][A-Za-z0-9_]*) are scanned first and classified against the seven reserved words—five statement keywords (let, if, else, while, print) and two boolean literals (	rue, alse).
+- **Numeric Literals:** Parses integer and decimal floating-point literals into IEEE-754 double values while rejecting malformed trailing decimal points (such as 12.) with MINI_ERR_LEXICAL.
+- **String Literals & Escapes:** Supports double-quoted strings with standard escape sequences (\n, \t, \r, \\, \"). Unterminated strings and unrecognized escape sequences (such as \q) halt scanning immediately and emit MINI_ERR_LEXICAL with exact line/column coordinates.
+- **Maximal-Munch Operators & Comments:** Two-character operators (==, !=, <=, >=, &&, ||) take precedence over single-character prefixes (=, !, <, >), standalone & or | characters are rejected as invalid tokens, and // line comments plus whitespace are skipped cleanly.
+
+### 3.3 Lexical Verification (	ests/lexical/test_lexer_suite.c)
+The standalone C11 lexical unit suite verifies **53 / 53** assertions under -std=c11 -Wall -Wextra -Wpedantic -Werror and AddressSanitizer / UndefinedBehaviorSanitizer:
+- Valid keyword, identifier, integer/float literal, string escape, comment, and operator tokenization.
+- Line and column accuracy across multi-line inputs and CRLF/LF line endings.
+- Negative boundary coverage: empty input, unrecognized characters (@, $), standalone &/|, unterminated strings, invalid escape sequences, and oversized source files (> 1 MiB).
 ## 4. Parser, AST Design & Error Recovery (Student 2)
 ### 4.1 AST Representation & Ownership
 - Read-only AST traversal during execution (`const ASTNode *`).
@@ -66,11 +80,17 @@ MiniLang follows a four-stage execution pipeline:
 
 ## 7. Experimental Evaluation
 ### 7.1 Experiment A — Lexer & Pipeline Scaling (Student 1)
-Measured across **7 trials per size** in `experiments/data/exp_a_results.csv` (`bench_exp_a.c`), exhibiting linear $O(N)$ scaling across all stages:
-- **100 assignments (611 tokens, 405 AST nodes):** Lexer mean 0.0487 ms (median 0.0415 ms), Parser mean 0.0264 ms (median 0.0271 ms), Exec mean 0.0081 ms (median 0.0054 ms), Total mean 0.0831 ms.
-- **1,000 assignments (6,011 tokens, 4,005 AST nodes):** Lexer mean 0.3309 ms (median 0.3418 ms), Parser mean 0.2058 ms (median 0.1946 ms), Exec mean 0.0248 ms (median 0.0227 ms), Total mean 0.5615 ms.
-- **10,000 assignments (60,011 tokens, 40,005 AST nodes):** Lexer mean 3.0155 ms (median 2.9412 ms), Parser mean 2.1906 ms (median 2.1536 ms), Exec mean 0.2192 ms (median 0.2173 ms), Total mean 5.4253 ms.
+To isolate frontend and straight-line pipeline throughput from loop iteration overhead, experiments/scripts/bench_exp_a.c generates synthetic MiniLang programs containing $N \in \{100, 1{,}000, 10{,}000\}$ sequential assignment statements (let v_i = i * 2 + 1;) and records wall-clock stage latencies across **7 independent trials per input size** (experiments/data/exp_a_results.csv, aggregated in experiments/exp_a_raw.csv).
 
+| Assignments ($N$) | Tokens | AST Nodes | Lexer Mean (ms) | Parser Mean (ms) | Execution Mean (ms) | Total Mean (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **100** | 611 | 405 | 0.0487 | 0.0264 | 0.0081 | 0.0831 |
+| **1,000** | 6,011 | 4,005 | 0.3309 | 0.2058 | 0.0248 | 0.5615 |
+| **10,000** | 60,011 | 40,005 | 3.0155 | 2.1906 | 0.2192 | 5.4253 |
+
+**Key Findings:**
+1. **Linear $O(N)$ Scaling:** Increasing source size by $100\times$ (from 100 to 10,000 statements; 611 to 60,011 tokens) scales total pipeline latency by $65.3\times$ ( .0831 ms to 5.4253 ms), confirming linear time complexity with amortized $O(1)$ TokenArray growth.
+2. **Frontend Dominance on Straight-Line Programs:** Without loop overhead, lexical analysis accounts for **55.6%–58.9%** of total execution time and recursive-descent parsing accounts for **31.8%–40.4%**, while single-pass AST evaluation accounts for only **4.0%–9.7%**.
 ### 7.2 Experiment B — Loop Scaling & Comparison (Student 3)
 - **Raw & summary data:** 5 runs per iteration count (`exp_b_raw.csv`, `exp_b_summary.txt`, generated by `experiments/run_exp_b.py`).
 - **Charts:** `exp_b_loop_scaling.png` and `exp_a_vs_b_comparison.png` (verify CSV path alignment with `experiments/data/exp_a_results.csv` before final regeneration).
