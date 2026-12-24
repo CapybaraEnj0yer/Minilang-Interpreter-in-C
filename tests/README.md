@@ -1,10 +1,21 @@
-в# Automated Test Suite (30+ Cases)
+# Automated Test Suite
 
-| Subdirectory | Owner | Min Cases | Focus |
-| :--- | :--- | :---: | :--- |
-| `tests/lexical/` | Student 1 | 5+ | Keywords vs. identifiers, numbers, 2-char operators, `//` comments, string escapes |
-| `tests/syntax/` | Student 2 | 5+ | Operator precedence/associativity, parentheses, unary ops, `if`/`else`, nested blocks |
-| `tests/execution/` | Student 3 | 10+ | Factorial, Fibonacci, loops, 0-iteration loop, block shadowing, short-circuit `&&`/`||` |
-| `tests/errors/` | Student 3 / Joint | 10+ | Missing/empty file, bad char, unterminated string, syntax error before print, div-by-zero, `--max-steps`, nesting depth |
+| Subdirectory / File | Owner | Coverage | Focus |
+| :--- | :--- | :--- | :--- |
+| `tests/lexical/` | Student 1 | `test_lexer_suite.c` + 8 `.ml` fixtures | Keywords vs. identifiers, numbers, 2-char operators, `//` comments, string escapes, error cases |
+| `tests/syntax/` | Student 2 | `test_parser_suite.c` + 4 `.ml` fixtures | Operator precedence/associativity, parentheses, unary ops, `if`/`else`, nested blocks, mid-expression errors |
+| `tests/execution/` | Student 3 | `test_runtime_suite.c` + 11 `.ml`/`.expected` pairs | Factorial, Fibonacci, sum/avg, nested loops, 0-iteration loop, block shadowing, outer assignment, short-circuit `&&`/`\|\|`, numeric formatting |
+| `tests/errors/` | Student 3 / Joint | 19 `.ml` cases | Empty file, invalid char, unterminated string, bad escape, missing semicolon, unmatched brace, early print before syntax error, undeclared/block-scoped/duplicate variables, division by zero, non-finite overflow, `--max-steps`, excessive nesting |
 
-TODO(Joint Team, Week 3): Add the automated test runner script and expected-output assertions here.
+## Running All Tests
+
+```bash
+# Run all 3 C unit suites (lexer, parser, runtime) + automated CLI runner (48 checks)
+make test
+
+# Run the entire suite with AddressSanitizer & UndefinedBehaviorSanitizer
+make test-asan
+
+# Run only the Python CLI runner directly against a built binary
+python3 tests/run_runtime_tests.py --bin ./bin/minilang
+```
