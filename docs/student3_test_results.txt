@@ -1,8 +1,13 @@
-Student 3 Runtime Test Results
-Command: python3 tests/run_runtime_tests.py --bin bin/minilang
-Detailed checks use the same cases and pass criteria as tests/run_runtime_tests.py.
-Actual stdout/stderr are recorded with Python repr escaping so whitespace and newlines are visible.
+MiniLang automated test results
+Command: make test TARGET=bin/minilang.exe (MSYS2 UCRT64, GCC, Python 3.13)
+Absolute project paths replaced with <project>.
 
+C unit suites
+Lexer        53/53 assertions passed
+Parser       6/6 assertions passed
+Runtime      41/41 assertions passed
+
+CLI checks (tests/run_runtime_tests.py)
 [PASS] exec/01_factorial.ml
   Purpose: Test 01: Iterative factorial calculation and 0! edge case
   Expected: exit=0, stdout='5! = 120\n0! = 1\n', stderr empty
@@ -61,97 +66,112 @@ Actual stdout/stderr are recorded with Python repr escaping so whitespace and ne
 [PASS] errors/empty_file.ml
   Purpose: empty source exits cleanly
   Expected: exit=0, category='none', stdout empty
-  Actual: exit=0, stderr='', stdout=''
+  Actual: exit=0, stdout='', stderr=''
 
 [PASS] errors/err_invalid_char.ml
   Purpose: lexical error category
   Expected: exit=nonzero, category='Lexical error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_invalid_char.ml:1:12: Lexical error: invalid character '@'\n  let x = 10 @ 2;\n             ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_invalid_char.ml:1:12: Lexical error: invalid character '@'\n  let x = 10 @ 2;\n             ^\n"
 
 [PASS] errors/err_unterminated_string.ml
   Purpose: lexical error category
   Expected: exit=nonzero, category='Lexical error', stdout empty
-  Actual: exit=1, stderr='/workspaces/Minilang-Interpreter-in-C/tests/errors/err_unterminated_string.ml:1:7: Lexical error: unterminated string literal\n  print("unterminated string);\n        ^\n', stdout=''
+  Actual: exit=1, stdout='', stderr='<project>\\tests\\errors\\err_unterminated_string.ml:1:7: Lexical error: unterminated string literal\n  print("unterminated string);\n        ^\n'
 
 [PASS] errors/err_bad_escape.ml
   Purpose: lexical error category
   Expected: exit=nonzero, category='Lexical error', stdout empty
-  Actual: exit=1, stderr='/workspaces/Minilang-Interpreter-in-C/tests/errors/err_bad_escape.ml:1:11: Lexical error: unsupported escape sequence \'\\q\'\n  print("bad\\qescape");\n            ^\n', stdout=''
+  Actual: exit=1, stdout='', stderr='<project>\\tests\\errors\\err_bad_escape.ml:1:11: Lexical error: unsupported escape sequence \'\\q\'\n  print("bad\\qescape");\n            ^\n'
 
 [PASS] errors/invalid_syntax.ml
   Purpose: syntax error category
   Expected: exit=nonzero, category='Syntax', stdout empty
-  Actual: exit=1, stderr="Syntax Error at line 2, col 1: Expected ';' after variable declaration.\n", stdout=''
+  Actual: exit=1, stdout='', stderr="Syntax Error at line 2, col 1: Expected ';' after variable declaration.\n"
+
+[PASS] errors/mid_expr_double_op.ml
+  Purpose: reject malformed expressions before execution
+  Expected: exit=nonzero, category='Syntax', stdout empty
+  Actual: exit=1, stdout='', stderr='Syntax Error at line 1, col 14: Unexpected token in expression.\n'
+
+[PASS] errors/mid_expr_missing_rhs.ml
+  Purpose: reject malformed expressions before execution
+  Expected: exit=nonzero, category='Syntax', stdout empty
+  Actual: exit=1, stdout='', stderr="Syntax Error at line 1, col 18: Unexpected token in expression.\nSyntax Error at line 1, col 18: Expected ')' after expression.\n"
+
+[PASS] errors/mid_expr_unclosed_paren.ml
+  Purpose: reject malformed expressions before execution
+  Expected: exit=nonzero, category='Syntax', stdout empty
+  Actual: exit=1, stdout='', stderr="Syntax Error at line 1, col 21: Expected ')' after expression.\n"
 
 [PASS] errors/err_unmatched_brace.ml
   Purpose: syntax error category
   Expected: exit=nonzero, category='Syntax', stdout empty
-  Actual: exit=1, stderr="Syntax Error at line 4, col 1: Expected '}' to end block.\n", stdout=''
+  Actual: exit=1, stdout='', stderr="Syntax Error at line 4, col 1: Expected '}' to end block.\n"
 
 [PASS] errors/err_early_print_before_syntax.ml
   Purpose: syntax error category
   Expected: exit=nonzero, category='Syntax', stdout empty
-  Actual: exit=1, stderr='Syntax Error at line 2, col 14: Unexpected token in expression.\n', stdout=''
+  Actual: exit=1, stdout='', stderr='Syntax Error at line 2, col 14: Unexpected token in expression.\n'
 
 [PASS] errors/err_undeclared_var.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_undeclared_var.ml:1:7: Runtime error: undeclared variable 'missing_var'\n  print(missing_var);\n        ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_undeclared_var.ml:1:7: Runtime error: undeclared variable 'missing_var'\n  print(missing_var);\n        ^\n"
 
 [PASS] errors/err_var_after_block.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_var_after_block.ml:5:7: Runtime error: undeclared variable 'scoped'\n  print(scoped);\n        ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_var_after_block.ml:5:7: Runtime error: undeclared variable 'scoped'\n  print(scoped);\n        ^\n"
 
 [PASS] errors/err_assign_undeclared.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_assign_undeclared.ml:1:1: Runtime error: assignment to undeclared variable 'x'\n  x = 42;\n  ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_assign_undeclared.ml:1:1: Runtime error: assignment to undeclared variable 'x'\n  x = 42;\n  ^\n"
 
 [PASS] errors/err_duplicate_var.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_duplicate_var.ml:2:1: Runtime error: variable 'x' is already declared in this scope\n  let x = 2;\n  ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_duplicate_var.ml:2:1: Runtime error: variable 'x' is already declared in this scope\n  let x = 2;\n  ^\n"
 
 [PASS] errors/err_duplicate_in_block.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr="/workspaces/Minilang-Interpreter-in-C/tests/errors/err_duplicate_in_block.ml:3:5: Runtime error: variable 'inner' is already declared in this scope\n      let inner = 2;\n      ^\n", stdout=''
+  Actual: exit=1, stdout='', stderr="<project>\\tests\\errors\\err_duplicate_in_block.ml:3:5: Runtime error: variable 'inner' is already declared in this scope\n      let inner = 2;\n      ^\n"
 
 [PASS] errors/err_div_zero.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr='/workspaces/Minilang-Interpreter-in-C/tests/errors/err_div_zero.ml:2:14: Runtime error: division by zero\n  let res = 10 / denom;\n               ^\n', stdout=''
+  Actual: exit=1, stdout='', stderr='<project>\\tests\\errors\\err_div_zero.ml:2:14: Runtime error: division by zero\n  let res = 10 / denom;\n               ^\n'
 
 [PASS] errors/err_non_finite_overflow.ml
   Purpose: runtime error category
   Expected: exit=nonzero, category='Runtime error', stdout empty
-  Actual: exit=1, stderr='/workspaces/Minilang-Interpreter-in-C/tests/errors/err_non_finite_overflow.ml:5:11: Runtime error: arithmetic result is not finite (overflow or NaN)\n      x = x * x;\n            ^\n', stdout=''
+  Actual: exit=1, stdout='', stderr='<project>\\tests\\errors\\err_non_finite_overflow.ml:5:11: Runtime error: arithmetic result is not finite (overflow or NaN)\n      x = x * x;\n            ^\n'
 
 [PASS] errors/err_infinite_loop.ml
   Purpose: step-limit resource error category
   Expected: exit=nonzero, category='Resource-limit error', stdout empty
-  Actual: exit=1, stderr='/workspaces/Minilang-Interpreter-in-C/tests/errors/err_infinite_loop.ml:2:8: Resource-limit error: execution step limit exceeded (50 steps)\n  while (1) {\n         ^\n', stdout=''
+  Actual: exit=1, stdout='', stderr='<project>\\tests\\errors\\err_infinite_loop.ml:2:8: Resource-limit error: execution step limit exceeded (50 steps)\n  while (1) {\n         ^\n'
 
 [PASS] errors/err_excessive_nesting.ml
   Purpose: maximum nesting depth diagnostic
   Expected: exit=nonzero, category='Maximum nesting depth', stdout empty
-  Actual: exit=1, stderr="Resource Error at line 1, col 129: Maximum nesting depth exceeded (128).\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\n", stdout=''
+  Actual: exit=1, stdout='', stderr="Resource Error at line 1, col 129: Maximum nesting depth exceeded (128).\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\nSyntax Error at line 1, col 130: Expected '}' to end block.\n"
 
 [PASS] cli/help
   Purpose: display usage successfully
   Expected: exit=0, required text='Usage:'
-  Actual: exit=0, stdout='Usage:\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang <program.ml>                Run MiniLang program\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang --tokens <program.ml>       Tokenize and print token table\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang --ast <program.ml>          Parse and print indented AST\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang --check <program.ml>        Validate lexical and syntax rules only\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang --max-steps <N> <program.ml>\n                                 Set execution step limit (default: 1000000)\n  /workspaces/Minilang-Interpreter-in-C/bin/minilang --help                      Display this help message\n', stderr=''
+  Actual: exit=0, stdout='Usage:\n  bin\\minilang.exe <program.ml>                Run MiniLang program\n  bin\\minilang.exe --tokens <program.ml>       Tokenize and print token table\n  bin\\minilang.exe --ast <program.ml>          Parse and print indented AST\n  bin\\minilang.exe --check <program.ml>        Validate lexical and syntax rules only\n  bin\\minilang.exe --max-steps <N> <program.ml>\n                                 Set execution step limit (default: 1000000)\n  bin\\minilang.exe --help                      Display this help message\n', stderr=''
 
 [PASS] cli/no_args
   Purpose: reject invocation without a source file
   Expected: exit=nonzero, required text='File error'
-  Actual: exit=1, stdout='', stderr='/workspaces/Minilang-Interpreter-in-C/bin/minilang: File error: missing source file path (use --help for usage)\n'
+  Actual: exit=1, stdout='', stderr='bin\\minilang.exe: File error: missing source file path (use --help for usage)\n'
 
 [PASS] cli/unknown_flag
   Purpose: reject unknown option
   Expected: exit=nonzero, required text='File error'
-  Actual: exit=1, stdout='', stderr="/workspaces/Minilang-Interpreter-in-C/bin/minilang: File error: unknown option '--unknown-flag' (use --help for usage)\n"
+  Actual: exit=1, stdout='', stderr="bin\\minilang.exe: File error: unknown option '--unknown-flag' (use --help for usage)\n"
 
 [PASS] cli/missing_file
   Purpose: report missing source file
@@ -161,17 +181,17 @@ Actual stdout/stderr are recorded with Python repr escaping so whitespace and ne
 [PASS] cli/max_steps_zero
   Purpose: reject zero step limit
   Expected: exit=nonzero, required text='Resource-limit error'
-  Actual: exit=1, stdout='', stderr="/workspaces/Minilang-Interpreter-in-C/bin/minilang: Resource-limit error: invalid '--max-steps' value '0' (expected positive integer)\n"
+  Actual: exit=1, stdout='', stderr="bin\\minilang.exe: Resource-limit error: invalid '--max-steps' value '0' (expected positive integer)\n"
 
 [PASS] cli/max_steps_missing_val
   Purpose: require a step-limit value
   Expected: exit=nonzero, required text='File error'
-  Actual: exit=1, stdout='', stderr="/workspaces/Minilang-Interpreter-in-C/bin/minilang: File error: missing positive integer value after '--max-steps'\n"
+  Actual: exit=1, stdout='', stderr="bin\\minilang.exe: File error: missing positive integer value after '--max-steps'\n"
 
 [PASS] cli/conflicting_modes
   Purpose: reject conflicting output modes
   Expected: exit=nonzero, required text='File error'
-  Actual: exit=1, stdout='', stderr="/workspaces/Minilang-Interpreter-in-C/bin/minilang: File error: conflicting mode flag '--ast'\n"
+  Actual: exit=1, stdout='', stderr="bin\\minilang.exe: File error: conflicting mode flag '--ast'\n"
 
 [PASS] cli/tokens_mode
   Purpose: print token output
@@ -228,12 +248,13 @@ Actual stdout/stderr are recorded with Python repr escaping so whitespace and ne
   Expected: exit=0, non-empty stdout, empty stderr
   Actual: exit=0, stdout='Sum: 100\nAverage: 25\n', stderr=''
 
+
 === Student 3 Automated Suite Summary ===
-Category           Passed / Total 
+Category           Passed / Total
 ----------------------------------
-Execution              11 / 11    
-Errors & Limits        16 / 16    
-CLI Flags              10 / 10    
-Examples                8 / 8     
+Execution              11 / 11
+Errors & Limits        19 / 19
+CLI Flags              10 / 10
+Examples                8 / 8
 ----------------------------------
-ALL                    45 / 45    
+ALL                    48 / 48
