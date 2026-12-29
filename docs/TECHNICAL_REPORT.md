@@ -3,6 +3,7 @@
 
 **Course:** CS 3005  
 **Date:** December 2026  
+
 **Team Members & Roles:**
 - **Student 1 — Gizem (Frontend & Lexer Lead):** Source buffer, tokenization, boundary hardening, `test_lexer_suite.c`, Experiment A (`gen_exp_a.py`, `bench_exp_a.c`), `LANGUAGE_GUIDE.md`
 - **Student 2 — Shugyla (Parser & AST Lead):** AST representation, recursive-descent parser, syntax/error tests, 8 demonstration programs (`examples/`), clean-clone README verification, Technical Report lead
@@ -11,11 +12,13 @@
 ---
 
 ## 1. Abstract
-MiniLang is a compact imperative programming language implemented from scratch in ISO C11 without external parser generators or expression-evaluation libraries. The interpreter processes `.ml` source files through a four-stage pipeline—file loading (`source`), lexical scanning (`lexer`), recursive-descent parsing into a tagged-union abstract syntax tree (`parser`/`ast`), and tree-walking execution over a linked lexical-scope stack (`environment`/`interpreter`)—with uniform `file:line:col` source-caret diagnostics (`error`) and explicit memory-ownership contracts across all nine modules. All code compiles cleanly under `-std=c11 -Wall -Wextra -Wpedantic -Werror` and passes AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`) checks with zero memory leaks. Automated verification covers 53 lexical assertions, 6 parser assertions, and 48 CLI/runtime/error checks across valid execution, short-circuit `&&`/`||`, block shadowing, division-by-zero and non-finite checks, `--max-steps` loop termination, and syntax-error suppression before execution. Experimental benchmarks demonstrate $O(N)$ scaling with source size in straight-line programs (Experiment A: 55.6%–58.9% lexer, 31.8%–40.4% parser, 4.0%–9.7% execution) versus execution-dominated scaling in loop-intensive workloads (Experiment B: 4,004 to 400,004 steps across 1,000–100,000 iterations at constant source size).
+
+MiniLang is a compact imperative programming language implemented from scratch in ISO C11 without external parser generators or expression-evaluation libraries. The interpreter processes `.ml` source files through a four-stage pipeline—file loading (`source`), lexical scanning (`lexer`), recursive-descent parsing into a tagged-union abstract syntax tree (`parser`/`ast`), and tree-walking execution over a linked lexical-scope stack (`environment`/`interpreter`)—with uniform `file:line:col` source-caret diagnostics (`error`) and explicit memory-ownership contracts across all nine modules. All code compiles cleanly under `-std=c11 -Wall -Wextra -Wpedantic -Werror` and passes AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`) checks with zero memory leaks. Automated verification covers 53 lexical assertions, 6 parser assertions, 41 runtime unit assertions, and 48 CLI/integration checks across valid execution, short-circuit `&&`/`||`, block shadowing, division-by-zero and non-finite checks, `--max-steps` loop termination, and syntax-error suppression before execution. Experimental benchmarks demonstrate $O(N)$ scaling with source size in straight-line programs (Experiment A: 55.6%–58.9% lexer, 31.8%–40.4% parser, 4.0%–9.7% execution) versus execution-dominated scaling in loop-intensive workloads (Experiment B: 4,004 to 400,004 steps across 1,000–100,000 iterations at constant source size).
 
 ---
 
 ## 2. System Architecture & Pipeline
+
 MiniLang follows a strictly decoupled four-stage pipeline orchestrated by `src/main.c`:
 
 ```text
@@ -91,13 +94,65 @@ Aligned with `docs/LANGUAGE_GUIDE.md`, `parse_tokens(TokenList *)` implements re
 7. Logical AND (`&&`)
 8. Logical OR (`||`)
 
-Statements cover `let` declarations with mandatory `= expr;`, variable reassignments (`ident = expr;`), `print(item1, ...);` accepting string literals or expressions, lexical blocks `{ ... }`, `if (cond) { ... } [else { ... }]`, and `while (cond) { ... }`, guarded by `MINILANG_MAX_NESTING_DEPTH` (`128`).
+```text
+program    := statement* EOF
+statement  := block | let_decl | assign_stmt | print_stmt | if_stmt | while_stmt
+block      := "{" statement* "}"
+let_decl   := "let" IDENT "=" expression ";"
+assign     := IDENT "=" expression ";"
+print_stmt := "print" "(" (STRING | expression) ("," (STRING | expression))* ")" ";"
+if_stmt    := "if" "(" expression ")" block ("else" block)?
+while_stmt := "while" "(" expression ")" block
+```
+
+Expression precedence from tightest to loosest:
+
+1. **Primary:** `NUMBER`, `IDENTIFIER`, `(` `expression` `)`
+2. **Unary (right-recursive):** `+`, `-`, `!`
+3. **Factor (left-associative):** `*`, `/`
+4. **Term (left-associative):** `+`, `-`
+5. **Comparison (left-associative):** `<`, `<=`, `>`, `>=`
+6. **Equality (left-associative):** `==`, `!=`
+7. **Logical AND (left-associative):** `&&`
+8. **Logical OR (left-associative):** `||`
+
+Nested blocks and parenthesized/unary expressions are guarded by `MINILANG_MAX_NESTING_DEPTH` (`128`) to prevent stack overflow on pathological inputs.
 
 ### 4.3 Mid-Expression Syntax Error Handling & Demos
 
 * Parser reports syntax and nesting-depth errors and frees partially constructed AST nodes on early exit.
 * Verified with `AddressSanitizer` and `UndefinedBehaviorSanitizer` (`-fsanitize=address,undefined`) with zero memory leaks or crashes.
 * Covered by `tests/syntax/test_parser_suite.c` (**6 / 6**) and all **8** verified `examples/*.ml` demonstration programs listed in `examples/README.md`.
+
+### 4.4 End-to-End Pipeline Trace (`examples/factorial.ml`)
+
+Running `./bin/minilang --ast examples/factorial.ml` produces the indented tree below prior to execution, and `./bin/minilang examples/factorial.ml` evaluates it to `Factorial: 120`:
+
+```text
+Program (2:1)
+  LetDecl name="n" (2:1)
+    NumberLiteral 5 (2:9)
+  LetDecl name="result" (3:1)
+    NumberLiteral 1 (3:14)
+  WhileStmt (4:1)
+    Condition:
+      BinaryExpr op=">" (4:10)
+        VarExpr name="n" (4:8)
+        NumberLiteral 1 (4:12)
+    Body:
+      Block (4:15)
+        Assign name="result" (5:5)
+          BinaryExpr op="*" (5:21)
+            VarExpr name="result" (5:14)
+            VarExpr name="n" (5:23)
+        Assign name="n" (6:5)
+          BinaryExpr op="-" (6:11)
+            VarExpr name="n" (6:9)
+            NumberLiteral 1 (6:13)
+  PrintStmt (8:1)
+    StringLiteral "Factorial:" (8:7)
+    VarExpr name="result" (8:21)
+```
 
 ---
 
