@@ -1,13 +1,14 @@
 # AI-Use Statement & Accountability Log
 
 **Course:** CS 3005 — MiniLang Interpreter in C  
-**Team:** Student 1 (Frontend & Lexer), Student 2 (Parser & AST), Student 3 (Runtime, CLI & Integration)
+**Team:** Gizem (Frontend & Lexer), Shugyla (Parser & AST), Maksym (Runtime, CLI & Integration)
 
 Per the project's AI-Use Accountability policy, this document records the AI tools used during development, their purpose, and concrete examples of generated code or edge cases that were manually verified or corrected by team members before committing/merging.
 
 ---
 
 ## 1. Tools & Scope of Use
+
 - **Assistant:** Antigravity / LLM coding assistants (used as coding, refactoring, test-generation, and documentation aides).
 - **Activities Assisted:**
   - Drafting boilerplate C11 module implementations and unit/CLI test cases aligned with team-owned `.h` contracts.
@@ -17,8 +18,9 @@ Per the project's AI-Use Accountability policy, this document records the AI too
 ---
 
 ## 2. Concrete Verified & Corrected Edge Cases
+
 1. **Parser ↔ Token Interface Alignment (`include/parser.h`, `src/parser.c`):**
-   - *Issue caught during integration:* `src/parser.c` initially used local `TOKEN_*` and `TokenList.tokens` definitions that differed from Student 1's `include/token.h` (`TOK_*`, `TokenList.items`, `number_val`, `size_t` line/column).
+   - *Issue caught during integration:* `src/parser.c` initially used local `TOKEN_*` and `TokenList.tokens` definitions that differed from Gizem's `include/token.h` (`TOK_*`, `TokenList.items`, `number_val`, `size_t` line/column).
    - *Verification & fix:* Replaced the local definitions with `#include "token.h"` and updated all token field accesses so `lexer_tokenize` and `parse_tokens` share an identical ABI.
 2. **Circular Header Dependency (`include/source.h`, `include/error.h`):**
    - *Issue caught during compilation review:* `include/source.h` includes `error.h` before defining `SourceBuffer`, while `error_print` takes `const struct SourceBuffer *`.
@@ -35,7 +37,7 @@ Per the project's AI-Use Accountability policy, this document records the AI too
 ---
 
 ## 3. Team Member Sign-Off
-*(Add any additional AI tools or specific prompts/corrections from Student 1 and Student 2 before final PDF export if applicable.)*
-- **Student 1:** Verified `source.c`, `token.c`, `lexer.c`, `test_lexer_suite.c`, and Experiment A (`bench_exp_a.c`).
-- **Student 2:** Verified `ast.c`, `parser.c`, `test_parser_suite.c`, `examples/*.ml`, and clean-clone ASan runs.
-- **Student 3:** Verified `error.c`, `environment.c`, `interpreter.c`, `main.c`, `Makefile`, `tests/run_runtime_tests.py`, and Experiment B (`run_exp_b.py`, `plot_charts.py`).
+
+- **Gizem:** Verified `source.c`, `token.c`, `lexer.c`, `test_lexer_suite.c`, and Experiment A (`bench_exp_a.c`).
+- **Shugyla:** Verified `ast.c`, `parser.c`, `test_parser_suite.c`, `examples/*.ml`, and clean-clone ASan runs.
+- **Maksym:** Verified `error.c`, `environment.c`, `interpreter.c`, `main.c`, `Makefile`, `tests/run_runtime_tests.py`, and Experiment B (`run_exp_b.py`, `plot_charts.py`).
