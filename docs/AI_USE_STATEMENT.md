@@ -17,6 +17,7 @@ Per the project's AI-Use Accountability policy, this document records the AI too
 ---
 
 ## 2. Concrete Verified & Corrected Edge Cases
+
 1. **Parser ↔ Token Interface Alignment (`include/parser.h`, `src/parser.c`):**
    - *Issue caught during integration:* `src/parser.c` initially used local `TOKEN_*` and `TokenList.tokens` definitions that differed from Student 1 — Gizem's `include/token.h` (`TOK_*`, `TokenList.items`, `number_val`, `size_t` line/column).
    - *Verification & fix:* Replaced the local definitions with `#include "token.h"` and updated all token field accesses so `lexer_tokenize` and `parse_tokens` share an identical ABI.

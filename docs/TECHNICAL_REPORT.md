@@ -108,6 +108,18 @@ if_stmt    := "if" "(" expression ")" block ("else" block)?
 while_stmt := "while" "(" expression ")" block
 ```
 
+```text
+program    := statement* EOF
+statement  := block | let_decl | assign_stmt | print_stmt | if_stmt | while_stmt
+block      := "{" statement* "}"
+let_decl   := "let" IDENT "=" expression ";"
+assign     := IDENT "=" expression ";"
+print_stmt := "print" "(" (STRING | expression) ("," (STRING | expression))* ")" ";"
+if_stmt    := "if" "(" expression ")" block ("else" block)?
+while_stmt := "while" "(" expression ")" block
+```
+
+
 Expression precedence from tightest to loosest:
 
 1. **Primary:** `NUMBER`, `IDENTIFIER`, `(` `expression` `)`
@@ -126,6 +138,36 @@ Nested blocks and parenthesized/unary expressions are guarded by `MINILANG_MAX_N
 - Parser reports syntax and nesting-depth errors and frees partially constructed AST nodes on early exit.
 - Verified with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`) with zero memory leaks or crashes.
 - Covered by `tests/syntax/test_parser_suite.c` (**6 / 6**) and all 8 verified `examples/*.ml` demonstration programs listed in `examples/README.md`.
+
+### 4.4 End-to-End Pipeline Trace (`examples/factorial.ml`)
+
+Running `./bin/minilang --ast examples/factorial.ml` produces the indented tree below prior to execution, and `./bin/minilang examples/factorial.ml` evaluates it to `Factorial: 120`:
+
+```text
+Program (2:1)
+  LetDecl name="n" (2:1)
+    NumberLiteral 5 (2:9)
+  LetDecl name="result" (3:1)
+    NumberLiteral 1 (3:14)
+  WhileStmt (4:1)
+    Condition:
+      BinaryExpr op=">" (4:10)
+        VarExpr name="n" (4:8)
+        NumberLiteral 1 (4:12)
+    Body:
+      Block (4:15)
+        Assign name="result" (5:5)
+          BinaryExpr op="*" (5:21)
+            VarExpr name="result" (5:14)
+            VarExpr name="n" (5:23)
+        Assign name="n" (6:5)
+          BinaryExpr op="-" (6:11)
+            VarExpr name="n" (6:9)
+            NumberLiteral 1 (6:13)
+  PrintStmt (8:1)
+    StringLiteral "Factorial:" (8:7)
+    VarExpr name="result" (8:21)
+```
 
 ### 4.4 End-to-End Pipeline Trace (`examples/factorial.ml`)
 
